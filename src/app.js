@@ -1,5 +1,5 @@
 // Use "http://localhost:8000" for local testing, then swap to your deployed backend URL
-const API_BASE_URL = "http://localhost:8000";
+const API_BASE_URL = "https://pixel-enchanting-animation-gen.onrender.com";
 
 const form = document.getElementById("generator-form");
 const spriteInput = document.getElementById("sprite-input");
