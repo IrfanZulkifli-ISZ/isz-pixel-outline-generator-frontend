@@ -33,7 +33,8 @@ const previewPlaceholder = document.getElementById("preview-placeholder");
 const zoomCheckbox = document.getElementById("zoom-checkbox");
 const downloadBtn = document.getElementById("download-btn");
 
-let currentObjectUrl = null;
+let currentPreviewUrl = null;
+let currentDownloadUrl = null;
 
 // Pre-warm sleeping free-tier backend as soon as user lands on the page
 fetch(`${API_BASE_URL}/health`).catch(() => {});
@@ -117,38 +118,62 @@ form.addEventListener("submit", async (e) => {
   }, 4000);
 
   try {
-    const response = await fetch(`${API_BASE_URL}/api/generate`, {
+    const isBatch = processTypeSelect.value === "batch";
+
+    // 1. Always fetch a single visual preview (GIF or PNG spritesheet)
+    const previewForm = new FormData();
+    for (const [k, v] of formData.entries()) previewForm.append(k, v);
+    if (isBatch) previewForm.append("batch_preview", "true");
+
+    const previewRes = await fetch(`${API_BASE_URL}/api/generate`, {
       method: "POST",
-      body: formData,
+      body: previewForm,
     });
+    if (!previewRes.ok) {
+      const errData = await previewRes.json().catch(() => ({}));
+      throw new Error(errData.detail || `Server error (${previewRes.status})`);
+    }
+    const previewBlob = await previewRes.blob();
 
-    if (!response.ok) {
-      const errData = await response.json().catch(() => ({}));
-      throw new Error(errData.detail || `Server error (${response.status})`);
+    // 2. If batch, also fetch the full ZIP archive for the download button
+    let downloadBlob = previewBlob;
+    let downloadFilename = `enchanted_sprite.${outputFormatSelect.value === "gif" ? "gif" : "png"}`;
+
+    if (isBatch) {
+      statusText.textContent = "Packaging batch sprites into ZIP...";
+      const zipForm = new FormData();
+      for (const [k, v] of formData.entries()) zipForm.append(k, v);
+      zipForm.append("batch_preview", "false");
+
+      const zipRes = await fetch(`${API_BASE_URL}/api/generate`, {
+        method: "POST",
+        body: zipForm,
+      });
+      if (!zipRes.ok) {
+        const errData = await zipRes.json().catch(() => ({}));
+        throw new Error(errData.detail || `ZIP error (${zipRes.status})`);
+      }
+      downloadBlob = await zipRes.blob();
+      downloadFilename = "enchanted_sprites_batch.zip";
     }
 
-    const blob = await response.blob();
-
-    // Clean up previous blob URL from browser memory
-    if (currentObjectUrl) {
-      URL.revokeObjectURL(currentObjectUrl);
+    // Clean up old blob URLs
+    if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+    if (currentDownloadUrl && currentDownloadUrl !== currentPreviewUrl) {
+      URL.revokeObjectURL(currentDownloadUrl);
     }
-    currentObjectUrl = URL.createObjectURL(blob);
 
-    // Render preview and enable download
-    const ext = outputFormatSelect.value === "gif" ? "gif" : "png";
-    const filename =
-      processTypeSelect.value === "batch"
-        ? `enchanted_batch.${ext}`
-        : `enchanted_sprite.${ext}`;
+    currentPreviewUrl = URL.createObjectURL(previewBlob);
+    currentDownloadUrl = isBatch ? URL.createObjectURL(downloadBlob) : currentPreviewUrl;
 
     previewImg.onload = applyZoom;
-    previewImg.src = currentObjectUrl;
+    previewImg.src = currentPreviewUrl;
     previewImg.classList.remove("hidden");
     previewPlaceholder.classList.add("hidden");
 
-    downloadBtn.href = currentObjectUrl;
-    downloadBtn.download = filename;
+    downloadBtn.href = currentDownloadUrl;
+    downloadBtn.download = downloadFilename;
+    downloadBtn.textContent = isBatch ? "Download Batch (.ZIP)" : "Download File";
     downloadBtn.classList.remove("disabled");
 
     statusBox.classList.add("hidden");
