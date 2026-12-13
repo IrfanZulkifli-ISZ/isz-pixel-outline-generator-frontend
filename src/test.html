@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Art Enchantment & Highlight Generator</title>
+  <meta name="description" content="Add animated RPG enchantment glints, border highlights, and shimmer effects to your pixel-art sprites. Export as GIF or PNG spritesheet." />
+
+  <!-- Google AdSense / Analytics Script Placeholder -->
+  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1>Pixel Art Highlight & Enchantment Generator</h1>
+    <p>Upload a transparent PNG sprite (up to 256×256) to generate animated glints and border highlights.</p>
+  </header>
+
+  <!-- Top Display Ad Slot -->
+  <!-- <div class="ad-banner" aria-label="Advertisement">
+    Insert AdSense <ins> unit here
+    <span>Ad Space (728×90)</span>
+  </div> -->
+
+  <main class="workspace">
+    <!-- Controls Panel -->
+    <section class="card controls-panel">
+      <h2>1. Upload & Configure</h2>
+      <form id="generator-form">
+        <div class="form-group">
+          <label for="sprite-input">Pixel Art Sprite (PNG / WebP, max 256×256)</label>
+          <input type="file" id="sprite-input" accept="image/png,image/webp" required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="process-type">Process Type</label>
+            <select id="process-type" name="process_type">
+              <option value="single" selected>Single Sprite</option>
+              <option value="batch">Batch Spritesheet</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="frame-size">Frame Size (px)</label>
+            <input type="number" id="frame-size" name="frame_size" min="8" max="256" step="1" value="32" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="glow-color">Glow Color</label>
+            <input type="color" id="glow-color" name="glow_color" value="#ffd700" />
+          </div>
+
+          <div class="form-group">
+            <label for="glow-animation">Glow Animation</label>
+            <select id="glow-animation" name="glow_animation">
+              <option value="rotating" selected>Rotating</option>
+              <option value="shimmer">Shimmer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="animate-spd">Animation Speed: <span id="animate-spd-val">0.8</span></label>
+            <input type="number" id="animate-spd" name="animate_spd" min="0.1" max="5.0" step="0.1" value="0.8" />
+          </div>
+
+          <div class="form-group">
+            <label for="output-format">Export Format</label>
+            <select id="output-format" name="output_format">
+              <option value="gif" selected>Animated GIF</option>
+              <option value="spritesheet">PNG Spritesheet</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="zoom-toggle">
+            <input type="checkbox" id="shine-animation" name="shine_animation" checked />
+            Enable Shine Beam Animation
+          </label>
+        </div>
+
+        <div id="beam-controls">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="beam-axis">Beam Axis</label>
+              <select id="beam-axis" name="beam_axis">
+                <option value="main" selected>Main Diagonal</option>
+                <option value="reverse">Reverse Diagonal</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="beam-direction">Beam Direction</label>
+              <select id="beam-direction" name="beam_direction">
+                <option value="top" selected>Top to Bottom</option>
+                <option value="bottom">Bottom to Top</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="beam-thickness">Beam Thickness (px)</label>
+              <input type="number" id="beam-thickness" name="beam_thickness" min="1" max="64" step="1" value="5" />
+            </div>
+
+            <div class="form-group">
+              <label for="beam-frame-start">Beam Start Frame</label>
+              <input type="number" id="beam-frame-start" name="beam_frame_start" min="0" max="64" step="1" value="4" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="beam-frame-end">Beam End Frame</label>
+            <input type="number" id="beam-frame-end" name="beam_frame_end" min="0" max="64" step="1" value="14" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="frame-count">Frame Count: <span id="frame-count-val">30</span></label>
+            <input type="range" id="frame-count" name="frame_count" min="4" max="64" value="30" />
+          </div>
+
+          <div class="form-group">
+            <label for="frame-duration-ms">Frame Delay (ms): <span id="frame-duration-ms-val">80</span></label>
+            <input type="range" id="frame-duration-ms" name="frame_duration_ms" min="20" max="500" step="10" value="80" />
+          </div>
+        </div>
+
+        <button type="submit" id="generate-btn" class="primary-btn">Generate Animation</button>
+      </form>
+
+      <div id="status-box" class="status-box hidden" role="status">
+        <div class="spinner"></div>
+        <p id="status-text">Processing sprite...</p>
+      </div>
+    </section>
+
+    <!-- Preview & Download Panel -->
+    <section class="card preview-panel">
+      <h2>2. Preview & Export</h2>
+      <div class="preview-stage checkerboard">
+        <img id="preview-img" class="pixelated hidden" alt="Generated pixel art preview" />
+        <p id="preview-placeholder">Your animated sprite will appear here</p>
+      </div>
+
+      <div class="preview-actions">
+        <label class="zoom-toggle">
+          <input type="checkbox" id="zoom-checkbox" checked />
+          4× Crisp Pixel Zoom
+        </label>
+        <a id="download-btn" class="secondary-btn disabled" download="enchanted_sprite.gif">Download File</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Sprites are processed in memory and never stored on our servers.</p>
+    <p><a href="https://ko-fi.com/ivanzephyr02" target="_blank" rel="noopener">Support this tool on Ko-fi</a></p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
